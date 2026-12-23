@@ -227,10 +227,8 @@ for(let j=0;j<7;j++)for(let i=0;i<12;i++){
 function ball(x,y,z,r,color,h=r,d=r){
  for(const v of sphere)vertex(x+r*v[0],y+h*v[1],z+d*v[2],color,v[3])
 }
-const stairs={count:3,firstZ:2.65,run:.35,depth:.4,firstY:-.13,rise:.21,height:.22};
-const stairFront=stairs.firstZ+(stairs.count-1)*stairs.run+stairs.depth/2;
-const groundY=stairs.firstY-(stairs.count-1)*stairs.rise-stairs.height/2;
-const streetStart=.29*stairFront-groundY,streetLine=1.6;
+const groundY=-.66,plazaFront=2.5;
+const streetStart=1.69,streetLine=1.6;
 let mapX=0;
 function resize(){
  mapX=level.middle?1:(level.rear?0.5:0);
@@ -286,7 +284,6 @@ function resize(){
  const haze=ctx.createLinearGradient(0,skyline-6*S,0,skyline);
  haze.addColorStop(0,'#e2f7ff00');haze.addColorStop(1,'#e2f7ff55');
  rect(0,skyline-6*S,W,6*S,haze);
- const footX=W/2+(mapX+.22*stairFront)*S;
  const walk=street+(streetLine+.21)*S;
  const paving=ctx.createLinearGradient(0,skyline,0,H);
  paving.addColorStop(0,'#a8c4d8');paving.addColorStop(.4,'#c8dbe8');paving.addColorStop(1,'#9bb6cf');
@@ -297,10 +294,9 @@ function resize(){
  for(let x=0;x<W;x+=1.65*S)rect(x,street+.85*S,.95*S,.075*S,'#ffe491');
  rect(0,street+streetLine*S,W,.065*S,'#fff4df');
  rect(0,walk,W,.08*S,'#ecf6ff');
- const edge=street-.29*(stairFront-2.5)*S;
- const cx=footX-.22*(stairFront-2.5)*S;
+ const edge=Y+(.29*plazaFront-groundY)*S;
+ const cx=W/2+(mapX+.22*plazaFront)*S;
  polygon([[cx-6.25*S,edge],[cx+6.25*S,edge],[cx+6.48*S,edge+.18*S],[cx-6.12*S,edge+.18*S]],'#39537255');
- rect(footX-1.6*S,street-1,3.22*S,.08*S,'#283e5f66')
 }
 onresize=resize;
 
@@ -737,7 +733,6 @@ function plaza(){
  box(0,(groundY-.13)/2,0,12.5,-groundY-.13,5,0x506986);
  box(0,-.12,0,12.7,.24,5.16,0xe1edf6);
  for(let i=-4;i<=4;i++)box(i,-.004,1.75,.98,.018,1.5,0xc1d1e2);
- for(let i=0;i<stairs.count;i++)box(0,stairs.firstY-i*stairs.rise,stairs.firstZ+i*stairs.run,3.2,stairs.height,stairs.depth,0xe4f0fa);
  for(const side of [-1,1]){
   const x=side*5.35;
   box(x,.26,-.52,1.24,.52,1.32,0xffffff);
@@ -935,7 +930,7 @@ function drawDeath(p,shakeOffset=0){
  // Bring the falling pose in front of the facade without changing its screen origin.
  const elapsed=Math.max(0,t-.24);
  const start=p.y+.11-.29*p.z;
- const ground=shakeOffset-(streetStart+streetLine*.4)+(dieBottom[p.sprite]-foot)*scale;
+ const ground=shakeOffset-(streetStart-.04)+(dieBottom[p.sprite]-foot)*scale;
  const fall=(start-ground)*(elapsed/.76)**2;
  const x=p.x+.066+.22*p.z-.52*t;
  const y=t===1?ground:start+.24*sin(PI*t)-fall;
