@@ -291,16 +291,6 @@ function resize(){
  const paving=ctx.createLinearGradient(0,skyline,0,H);
  paving.addColorStop(0,'#a8c4d8');paving.addColorStop(.4,'#c8dbe8');paving.addColorStop(1,'#9bb6cf');
  rect(0,skyline-1,W,H,paving);
- const tile=1.8*S;
- ctx.beginPath();
- for(let y=street-Math.floor((street-skyline)/(tile*.29))*tile*.29;y<H;y+=tile*.29){
-  ctx.moveTo(0,y);ctx.lineTo(W,y)
- }
- const shift=(H-skyline)*slope;
- for(let x=(footX+(H-street)*slope)%tile-shift;x<W;x+=tile){
-  ctx.moveTo(x,skyline);ctx.lineTo(x+shift,H)
- }
- ctx.strokeStyle='#698aa44d';ctx.lineWidth=.022*S;ctx.stroke();
  rect(0,street-.08*S,W,.08*S,'#819cb4');
  rect(0,street,W,walk-street,'#506581');
  rect(0,street+.12*S,W,.065*S,'#fff4df');
