@@ -229,8 +229,9 @@ function resize(){
  staticCount=0;const ratio=Math.min(devicePixelRatio,1.75);
  W=$('names').width=canvas.width=$('sky').width=Math.round(innerWidth*ratio);
  H=$('names').height=canvas.height=$('sky').height=Math.round(innerHeight*ratio);
- S=Math.min(W/15,H/(level.rear?17:15),level.boss?H/19:Infinity);
- if(level.middle)S=Math.min(S,W/16,H/22);
+ // In portrait, crop the plaza edges while keeping the outer targets reachable.
+ const span=level.middle?(W<H?14:16):(W<H?12.7:15);
+ S=Math.min(W/span,H/(level.middle?22:level.boss?19:level.rear?17:15));
  Y=H*.48+S*(level.middle?4.65:3.45);
  gl.viewport(0,0,W,H);
  const ctx=$('sky').getContext('2d');
