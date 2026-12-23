@@ -305,9 +305,9 @@ const levels=[
  {name:'Cổng phía đông',shots:4,
   heights:[2,2,1,2,3,3,4,4,4],targets:[0,1,5,6,8],bombs:[[5,1],[7,1]],
   rear:{heights:[4,4,4,2,2,2,3,3,3],targets:[0,2,6,8],bombs:[[1,2],[7,1]]}},
- {name:'Sảnh hội nghị',shots:5,boss:{column:4,rear:true,hp:4,name:'TiếnPH-PM',sprite:2},
+ {name:'Sảnh hội nghị',shots:5,staffAdvance:1,boss:{column:4,rear:true,hp:4,name:'TiếnPH-PM',sprite:2},
   heights:[3,3,3,2,2,2,3,3,3],targets:[0,2,4,6,8],friends:[4],bombs:[[2,1],[6,1]],
-  rear:{heights:[4,4,2,5,5,5,2,4,4],targets:[0,1,3,4,5,7,8],bombs:[]}},
+  rear:{heights:[4,4,2,5,5,5,2,4,4],targets:[0,1,3,4,5,7,8],friends:[1,7],bombs:[]}},
  {name:'Khu công nghệ',shots:4,
   heights:[4,4,4,2,1,2,4,4,4],targets:[0,1,2,6,7,8],bombs:[],
   rear:{heights:[3,3,3,4,5,4,3,3,3],targets:[0,2,4,6,8],bombs:[[1,1],[3,1],[7,1]]}},
@@ -480,7 +480,8 @@ function reset(){
   shots+=hp-1
  }
  const friends=people.filter(p=>p.friend);
- const offset=levels.slice(0,index).reduce((n,l)=>n+(l.friends?.length||0)+(l.middle?.friends?.length||0)+(l.rear?.friends?.length||0),0);
+ // Extra hostages can share the rotation without changing the cast of later levels.
+ const offset=levels.slice(0,index).reduce((n,l)=>n+(l.staffAdvance??((l.friends?.length||0)+(l.middle?.friends?.length||0)+(l.rear?.friends?.length||0))),0);
  const choices=staffIcons.slice();
  friends.forEach((p,i)=>{
   p.sprite=4+(offset+i)%staff.length;
