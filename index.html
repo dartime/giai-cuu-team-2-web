@@ -12,6 +12,9 @@ header{top:4%}footer{bottom:5%}
 button,.pill{border:3px solid white;border-radius:18px;background:#134068;box-shadow:0 4px #09345a55;padding:9px 15px;font:inherit;color:white}
 button{cursor:pointer;pointer-events:auto;background:#087ca6;min-width:48px;padding:8px}
 button:active{transform:translateY(3px)}
+header button{touch-action:none;-webkit-touch-callout:none}
+header button.holding{animation:hold 1s linear forwards}
+@keyframes hold{to{box-shadow:0 0 0 5px #ffcf41}}
 #level{text-align:center;color:#fff;text-shadow:0 3px #144773,2px 0 #144773,-2px 0 #144773,0 -2px #144773;font-size:clamp(20px,3.5vw,32px);letter-spacing:1px}
 small{display:block;font-size:12px;color:#ffe270;letter-spacing:2px}
 #tip{position:absolute;width:100%;text-align:center;top:calc(100% + 6px);pointer-events:none;color:#10456a;font-size:clamp(14px,2vw,18px)}
@@ -194,7 +197,7 @@ let staticCount=0,count=0,W,H,S,Y;
 let layerZ=0;
 function vertex(x,y,z,color,f){
  z+=layerZ;
- data[count++]=2*S*(x+.22*z)/W;
+ data[count++]=2*S*(x+mapX+.22*z)/W;
  data[count++]=1-2*(Y-S*(y-.29*z))/H;
  data[count++]=-(z+.29*y-.22*x)/45;
  data[count++]=(color>>16)*f/255;data[count++]=(color>>8&255)*f/255;data[count++]=(color&255)*f/255
@@ -225,7 +228,9 @@ function ball(x,y,z,r,color,h=r,d=r){
  for(const v of sphere)vertex(x+r*v[0],y+h*v[1],z+d*v[2],color,v[3])
 }
 const streetStart=.37,streetLine=1.6;
+let mapX=0;
 function resize(){
+ mapX=level.middle?1:0;
  staticCount=0;const ratio=Math.min(devicePixelRatio,1.75);
  W=$('names').width=canvas.width=$('sky').width=Math.round(innerWidth*ratio);
  H=$('names').height=canvas.height=$('sky').height=Math.round(innerHeight*ratio);
@@ -277,7 +282,7 @@ function resize(){
   ctx.beginPath();ctx.moveTo(W/2+i*S*1.8,walk);ctx.lineTo(W/2+i*S*3,H);
   ctx.strokeStyle='#94aec6';ctx.lineWidth=.025*S;ctx.stroke()
  }
- oval(W/2+.27*S,Y+.86*S,6.85*S,1.03*S,'#263c5c66')
+ oval(W/2+(.27+mapX)*S,Y+.86*S,6.85*S,1.03*S,'#263c5c66')
 }
 onresize=resize;
 
@@ -503,11 +508,39 @@ function reset(){
  if(level.cores)$('tip').textContent=finaleHint();
  $('result').hidden=true;hud()
 }
-$('retry').onclick=reset;
-$('sound').onclick=()=>{
+function bindHold(button,tap,hold,hint){
+ let timer,id=null,skipClick=false;
+ button.title=hint;
+ button.oncontextmenu=e=>e.preventDefault();
+ function clear(){
+  clearTimeout(timer);id=null;button.classList.remove('holding')
+ }
+ button.onpointerdown=e=>{
+  if(!level||!e.isPrimary||e.button!==0||id!==null)return;
+  id=e.pointerId;skipClick=false;
+  button.setPointerCapture(id);
+  button.classList.add('holding');
+  timer=setTimeout(()=>{skipClick=true;clear();hold()},1000)
+ };
+ button.onpointermove=e=>{
+  if(e.pointerId!==id)return;
+  const r=button.getBoundingClientRect();
+  if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom){
+   skipClick=true;clear()
+  }
+ };
+ button.onpointerup=button.onpointercancel=button.onlostpointercapture=e=>{
+  if(e.pointerId===id)clear()
+ };
+ window.addEventListener('blur',()=>{if(id!==null){skipClick=true;clear()}});
+ button.onclick=e=>{if(!skipClick||e.detail===0)tap();skipClick=false}
+}
+function previousLevel(){if(index>0)goToLevel(index-1)}
+bindHold($('retry'),reset,previousLevel,'Giữ 1 giây để về ải trước');
+bindHold($('sound'),()=>{
  $('sound').textContent=(muted=!muted)?'×':'♫';
  if(celebrating){if(muted)stopVictory();else playVictory()}
-};
+},nextLevel,'Giữ 1 giây để sang ải tiếp theo');
 const progressKey='giai-cuu-team-2:level:v1';
 function loadProgress(){
  try{
@@ -533,7 +566,7 @@ document.addEventListener('keydown',e=>{
   nextLevel()
  }else if(e.key==='-'||e.code==='NumpadSubtract'){
   e.preventDefault();
-  if(index>0)goToLevel(index-1)
+  previousLevel()
  }
 });
 function debris(x,y,z,color,n){
@@ -605,7 +638,7 @@ function checkEnd(){
 }
 const clamp=(x,a,b)=>Math.max(a,Math.min(b,x));
 function target(e){
- const x=clamp((e.clientX/innerWidth-.5)*W/S-.22,level.middle ? -7 : -6,6);
+ const x=clamp((e.clientX/innerWidth-.5)*W/S-.22-mapX,level.middle ? -7 : -6,6);
  const y=clamp((Y-H*e.clientY/innerHeight)/S+.29,-1,level.middle?10:8);
  if(!level.rear)return {x,y,z:0};
  // Test each facade in its own coordinates, nearest first.
@@ -920,13 +953,13 @@ function cannon(){
  const scale=Math.min(H*.0584,W*.084)/S,goal=aim||flight;
  // Crop the breech through the lower flame, keeping the muzzle above the edge.
  const floor=(Y-H)/S-1.46*scale;
- const yaw=goal?clamp(Math.atan2(goal.x+.22,Math.max(5,goal.y-floor+3)),-.5,.5):0;
+ const yaw=goal?clamp(Math.atan2(goal.x+mapX+.22,Math.max(5,goal.y-floor+3)),-.5,.5):0;
  const c=cos(yaw),s=sin(yaw),kick=recoil*1.15;
  // Local axes: along the barrel, across the rim and towards the viewer.
  const depth=.46,up=Math.sqrt(1-depth*depth);
  function project(x,y,z){
   const d=16+z;
-  return [scale*x-.22*d,floor+scale*y+.29*d,d]
+  return [scale*x-.22*d-mapX,floor+scale*y+.29*d,d]
  }
  function tube(u,v,r){
   const h=up*(v-kick)+depth*r;
@@ -1049,7 +1082,7 @@ function drawShield(p,time){
  if(!layers&&!p.shatter)return;
  const ctx=labels,red=p.sprite>=2;
  const edge=red?'#ff344d':'#a435ff',light=red?'#ffb6ae':'#e5baff';
- const x=W/2+S*(p.x+.066+.22*p.z);
+ const x=W/2+S*(p.x+mapX+.066+.22*p.z);
  const y=Y-S*(p.y+1.01+p.hit*.5-.29*p.z);
  ctx.save();
  ctx.translate(x,y);
@@ -1109,7 +1142,7 @@ function drawNames(time=0){
   // The longest name was baked at 58px instead of 64px to fit the atlas.
   const h=nameHeight*(chief&&p.sprite===3?64/58:1),w=6*h;
   const row=chief?staff.length+p.sprite:p.sprite-4;
-  const x=W/2+S*(p.x+.22*(p.z+(chief?.37:.3)));
+  const x=W/2+S*(p.x+mapX+.22*(p.z+(chief?.37:.3)));
   const top=chief?p.y+(shields(p)?2.31:2.09)+p.hit*.5-.29*(p.z+.37)
                  :p.y+.13+(122-headInsets[row])*1.77/128-.29*p.z;
   tags.push({row,icon:p.icon,x,y:Y-S*top-h,w,h,half:w*(chief?(p.sprite===3?.45:.34):.395)})
