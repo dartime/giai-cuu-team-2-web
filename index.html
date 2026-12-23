@@ -238,7 +238,9 @@ function resize(){
  // In portrait, crop the plaza edges while keeping the outer targets reachable.
  const span=level.middle?(W<H?14:16):(W<H?12.7:15);
  S=Math.min(W/span,H/(level.middle?22:level.boss?19:level.rear?17:15));
- Y=H*.48+S*(level.middle?4.65:3.45);
+ // Keep the far curb clear of the highest point of the cannon rim.
+ const rimTop=H-3.42*cannonUnit();
+ Y=Math.min(H*.48+S*(level.middle?4.65:3.45),rimTop-(streetStart+.18)*S);
  gl.viewport(0,0,W,H);
  const ctx=$('sky').getContext('2d');
  function oval(x,y,w,h,color){
@@ -962,8 +964,9 @@ function person(p,time){
  }
 }
 
+function cannonUnit(){return Math.min(H*.0584,W*.084)}
 function cannon(){
- const scale=Math.min(H*.0584,W*.084)/S,goal=aim||flight;
+ const scale=cannonUnit()/S,goal=aim||flight;
  // Crop the breech through the lower flame, keeping the muzzle above the edge.
  const floor=(Y-H)/S-1.46*scale;
  const yaw=goal?clamp(Math.atan2(goal.x+mapX+.22,Math.max(5,goal.y-floor+3)),-.5,.5):0;
