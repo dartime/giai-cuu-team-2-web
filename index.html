@@ -227,7 +227,10 @@ for(let j=0;j<7;j++)for(let i=0;i<12;i++){
 function ball(x,y,z,r,color,h=r,d=r){
  for(const v of sphere)vertex(x+r*v[0],y+h*v[1],z+d*v[2],color,v[3])
 }
-const streetStart=.37,streetLine=1.6;
+const stairs={count:3,firstZ:2.65,run:.35,depth:.4,firstY:-.13,rise:.21,height:.22};
+const stairFront=stairs.firstZ+(stairs.count-1)*stairs.run+stairs.depth/2;
+const groundY=stairs.firstY-(stairs.count-1)*stairs.rise-stairs.height/2;
+const streetStart=.29*stairFront-groundY,streetLine=1.6;
 let mapX=0;
 function resize(){
  mapX=level.middle?1:(level.rear?0.5:0);
@@ -256,33 +259,58 @@ function resize(){
   const x=W*((i*.37)%1),y=H*(.21+.07*(i%4)),r=S*(.28+.09*(i%3));
   for(let j=-2;j<=2;j++)oval(x+r*j,y,r*1.65,r*(1.25-Math.abs(j)*.49),'#ffffff99')
  }
- // Two layers of towers fade into the distance.
+ const street=Y+streetStart*S;
+ const slope=.22/.29;
+ function polygon(points,color){
+  ctx.beginPath();ctx.moveTo(...points[0]);
+  for(let i=1;i<points.length;i++)ctx.lineTo(...points[i]);
+  ctx.closePath();ctx.fillStyle=color;ctx.fill()
+ }
+ // Use the same parallel depth lines as the office floors.
+ const skyline=Y-(level.middle?2.75:level.rear?1.6:.55)*S;
  for(let layer=0;layer<2;layer++){
   const unit=S*(layer?2.25:1.4);
-  for(let i=0;i<W/unit+1;i++){
-   const x=i*unit-unit*.38,w=unit*(.78+.2*sin(i*7)),h=S*((layer?3.8:5.5)+1.8*sin(i*21+layer)),y=Y-h;
+   for(let i=Math.ceil(W/unit)+1;i>=0;i--){
+    const x=i*unit-unit*.38,w=unit*(.78+.2*sin(i*7)),h=S*((layer?3.8:5.5)+1.8*sin(i*21+layer))*(level.middle?.8:1),y=skyline-h;
    const wall=layer?'#80afcf':'#b4d9e9',edge=layer?'#699ac2':'#a2cce4';
+    const dy=w*.24,dx=dy*slope;
+    polygon([[x-dx,y-dy],[x+w-dx,y-dy],[x+w,y],[x,y]],layer?'#b9d7e8':'#d4ebf4');
+    polygon([[x-dx,y-dy],[x,y],[x,y+h],[x-dx,y+h-dy]],edge);
    rect(x+w*.18,y-.35*S,w*.5,.38*S,wall);
    if(i%3===0)rect(x+w*.29,y-S,.045*S,S,edge);
-   rect(x,y,w,h,wall);rect(x+w*.78,y,w*.22,h,edge);
+    rect(x,y,w,h,wall);
    for(let j=0;j<5;j++)for(let k=0;k<h/S*2-1;k++)
     rect(x+w*(.055+.145*j),y+S*(.16+.5*k),w*.105,S*.29,(j*7+k*3+i)%13?'#efffff55':'#fff4ceb0')
   }
  }
- const street=Y+streetStart*S;
- rect(0,Y-.19*S,W,S,'#bcd4e1');
- rect(0,street,W,H,'#526885');
- rect(0,street,W,.09*S,'#f7eac5');
- for(let x=0;x<W;x+=1.65*S)rect(x,street+.85*S,.95*S,.075*S,'#ffe491');
- rect(0,street+streetLine*S,W,.09*S,'#fff4df');
- const walk=street+1.81*S;
- rect(0,walk,W,H,'#adc3d6');
- for(let j=1;j<12;j++)rect(0,walk+S*j*.76,W,.024*S,'#94aec6');
- for(let i=-Math.ceil(W/S);i<=W/S;i++){
-  ctx.beginPath();ctx.moveTo(W/2+i*S*1.8,walk);ctx.lineTo(W/2+i*S*3,H);
-  ctx.strokeStyle='#94aec6';ctx.lineWidth=.025*S;ctx.stroke()
+ const haze=ctx.createLinearGradient(0,skyline-6*S,0,skyline);
+ haze.addColorStop(0,'#e2f7ff00');haze.addColorStop(1,'#e2f7ff55');
+ rect(0,skyline-6*S,W,6*S,haze);
+ const footX=W/2+(mapX+.22*stairFront)*S;
+ const walk=street+(streetLine+.21)*S;
+ const paving=ctx.createLinearGradient(0,skyline,0,H);
+ paving.addColorStop(0,'#a8c4d8');paving.addColorStop(.4,'#c8dbe8');paving.addColorStop(1,'#9bb6cf');
+ rect(0,skyline-1,W,H,paving);
+ const tile=1.8*S;
+ ctx.beginPath();
+ for(let y=street-Math.floor((street-skyline)/(tile*.29))*tile*.29;y<H;y+=tile*.29){
+  ctx.moveTo(0,y);ctx.lineTo(W,y)
  }
- oval(W/2+(.27+mapX)*S,Y+.86*S,6.85*S,1.03*S,'#263c5c66')
+ const shift=(H-skyline)*slope;
+ for(let x=(footX+(H-street)*slope)%tile-shift;x<W;x+=tile){
+  ctx.moveTo(x,skyline);ctx.lineTo(x+shift,H)
+ }
+ ctx.strokeStyle='#698aa44d';ctx.lineWidth=.022*S;ctx.stroke();
+ rect(0,street-.08*S,W,.08*S,'#819cb4');
+ rect(0,street,W,walk-street,'#506581');
+ rect(0,street+.12*S,W,.065*S,'#fff4df');
+ for(let x=0;x<W;x+=1.65*S)rect(x,street+.85*S,.95*S,.075*S,'#ffe491');
+ rect(0,street+streetLine*S,W,.065*S,'#fff4df');
+ rect(0,walk,W,.08*S,'#ecf6ff');
+ const edge=street-.29*(stairFront-2.5)*S;
+ const cx=footX-.22*(stairFront-2.5)*S;
+ polygon([[cx-6.25*S,edge],[cx+6.25*S,edge],[cx+6.48*S,edge+.18*S],[cx-6.12*S,edge+.18*S]],'#39537255');
+ rect(footX-1.6*S,street-1,3.22*S,.08*S,'#283e5f66')
 }
 onresize=resize;
 
@@ -716,10 +744,10 @@ function plaza(){
   box(x,-.38,rearZ+offset,10,.74,depth,0x575780);
   box(x,-.09,rearZ+offset,10.2,.18,depth,0xdedafa)
  }
- box(0,-.45,0,12.5,.64,5,0x506986);
+ box(0,(groundY-.13)/2,0,12.5,-groundY-.13,5,0x506986);
  box(0,-.12,0,12.7,.24,5.16,0xe1edf6);
  for(let i=-4;i<=4;i++)box(i,-.004,1.75,.98,.018,1.5,0xc1d1e2);
- for(let i=0;i<3;i++)box(0,-.13-i*.21,2.65+i*.35,3.2,.22,.4,0xe4f0fa);
+ for(let i=0;i<stairs.count;i++)box(0,stairs.firstY-i*stairs.rise,stairs.firstZ+i*stairs.run,3.2,stairs.height,stairs.depth,0xe4f0fa);
  for(const side of [-1,1]){
   const x=side*5.35;
   box(x,.26,-.52,1.24,.52,1.32,0xffffff);
@@ -917,7 +945,7 @@ function drawDeath(p,shakeOffset=0){
  // Bring the falling pose in front of the facade without changing its screen origin.
  const elapsed=Math.max(0,t-.24);
  const start=p.y+.11-.29*p.z;
- const ground=shakeOffset-(streetStart+streetLine-.1)+(dieBottom[p.sprite]-foot)*scale;
+ const ground=shakeOffset-(streetStart+streetLine*.4)+(dieBottom[p.sprite]-foot)*scale;
  const fall=(start-ground)*(elapsed/.76)**2;
  const x=p.x+.066+.22*p.z-.52*t;
  const y=t===1?ground:start+.24*sin(PI*t)-fall;
