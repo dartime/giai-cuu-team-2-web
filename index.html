@@ -186,7 +186,7 @@ function uploadCast(image,unit,name){
 castImage.onload=()=>{
  uploadCast(castImage,0,'castAtlas');
  uploadCast(dieImage,1,'dieAtlas');
- reset();requestAnimationFrame(frame)
+ index=loadProgress();reset();requestAnimationFrame(frame)
 };
 castImage.onerror=dieImage.onerror=()=>{$('tip').textContent='Không tải được nhân vật'};
 const data=new Float32Array(600000),{sin,cos,PI,random,hypot}=Math;
@@ -507,16 +507,32 @@ $('sound').onclick=()=>{
  $('sound').textContent=(muted=!muted)?'×':'♫';
  if(celebrating){if(muted)stopVictory();else playVictory()}
 };
-function nextLevel(){
- index=(index+1)%levels.length;
+const progressKey='giai-cuu-team-2:level:v1';
+function loadProgress(){
+ try{
+  const n=Number(localStorage.getItem(progressKey));
+  if(Number.isInteger(n)&&n>=1&&n<=levels.length)return n-1
+ }catch{/* Storage may be disabled. */}
+ return 0
+}
+function saveProgress(i){
+ try{localStorage.setItem(progressKey,String(i+1))}catch{/* Continue without persistence. */}
+}
+function goToLevel(i){
+ index=i;
+ saveProgress(index);
  reset()
 }
+function nextLevel(){goToLevel((index+1)%levels.length)}
 $('next').onclick=()=>finished==='win'?nextLevel():reset();
 document.addEventListener('keydown',e=>{
  if(!level||e.repeat||e.ctrlKey||e.metaKey||e.altKey||e.isComposing)return;
  if(e.key==='+'||e.code==='NumpadAdd'){
   e.preventDefault();
   nextLevel()
+ }else if(e.key==='-'||e.code==='NumpadSubtract'){
+  e.preventDefault();
+  if(index>0)goToLevel(index-1)
  }
 });
 function debris(x,y,z,color,n){
@@ -578,6 +594,7 @@ function checkEnd(){
  if(!lost&&!won&&shots)return;
  finished=won?'win':'lost';
  const last=index===levels.length-1;
+ if(won)saveProgress(last?index:index+1);
  $('summary').textContent='ẢI '+String(index+1).padStart(2,'0')+' • '+level.name.toUpperCase();
  $('title').textContent=lost?'Nhân viên gặp nạn':won?(last?'Toàn thắng!':'Hạ hết mục tiêu!'):'Đã hết đạn';
  $('next').textContent=won?(last?'Chơi từ đầu':'Ải tiếp theo →'):'Thử lại';
