@@ -230,7 +230,7 @@ function ball(x,y,z,r,color,h=r,d=r){
 const streetStart=.37,streetLine=1.6;
 let mapX=0;
 function resize(){
- mapX=level.middle?1:0;
+ mapX=level.middle?1:(level.rear?0.5:0);
  staticCount=0;const ratio=Math.min(devicePixelRatio,1.75);
  W=$('names').width=canvas.width=$('sky').width=Math.round(innerWidth*ratio);
  H=$('names').height=canvas.height=$('sky').height=Math.round(innerHeight*ratio);
